@@ -465,15 +465,18 @@ The APK is written to `app/build/outputs/apk/release/app-release.apk`. It's sign
 #### Publish with `push.py`
 
 ```
-python push.py                          # commit everything and push; message defaults to a timestamp
-python push.py "Fix PSP downloads"      # same, with a message
-python push.py --release                # bump the patch version, build, push, tag, publish a release
-python push.py --release minor "Notes"  # bump minor (or major, patch, or an exact 1.4.0), with notes
+python push.py                            # bump patch, build the APK, commit, push, publish a release
+python push.py "Fix PSP downloads"        # same; the message goes in the commit and the release notes
+python push.py minor "New featured row"   # bump minor (or major, patch, or an exact 1.4.0)
+python push.py --no-release "README fix"  # commit and push only: no build, no release
 ```
 
+- **Every push is a release.** It writes the new `versionCode`/`versionName` to `app/build.gradle.kts`, builds the APK, copies it to `dist/`, commits, tags `v<version>`, and creates a GitHub release with the APK attached. Installed apps then get the update prompt.
+- The first release keeps the version already in `app/build.gradle.kts` (1.0.0); every later one bumps it.
+- If the build fails, nothing is pushed and the version number is put back. If nothing has changed since the last release, it does nothing.
 - It honours `.gitignore` and works around git's "dubious ownership" check on network shares without changing your global git settings.
 - If the folder has no `.git`, or its `.git` belongs to a different repository, it connects to this repository without touching your files. An old `.git` is moved to `.git-old-<n>`, so nothing from another project is pushed here.
-- `--release` writes the new `versionCode`/`versionName` to `app/build.gradle.kts`, builds the APK, copies it to `dist/`, commits, tags `v<version>`, and creates a GitHub release with the APK attached. Installed apps then see the update. It uses the GitHub sign-in git already has, or `GITHUB_TOKEN` if set.
+- It publishes using the GitHub sign-in git already has, or `GITHUB_TOKEN` if set.
 - `push.py` itself is git-ignored, like `local.properties` and `dist/`.
 
 #### How the pieces fit
