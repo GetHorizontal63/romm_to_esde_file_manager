@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cartridge with a download arrow, drawn on the 108dp adaptive canvas (safe zone 18..90). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M36,32 L64,32 L72,40 L72,76 Q72,80 68,80 L40,80 Q36,80 36,76 Z" />
+    <path android:fillColor="#FF107C10"
+        android:pathData="M42,38 L62,38 L62,48 L42,48 Z" />
+    <path android:fillColor="#FF107C10"
+        android:pathData="M50.5,52 L57.5,52 L57.5,62 L63,62 L54,72 L45,62 L50.5,62 Z" />
+</vector>

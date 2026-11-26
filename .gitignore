@@ -1,0 +1,15 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+unknown/
+dist/
+# Local tooling and secrets
+push.py
+.git-old-*/
+*.jks
+*.keystore
+.claude/
