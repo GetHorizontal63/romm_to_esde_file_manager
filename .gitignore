@@ -13,3 +13,4 @@ push.py
 *.jks
 *.keystore
 .claude/
+__pycache__/
