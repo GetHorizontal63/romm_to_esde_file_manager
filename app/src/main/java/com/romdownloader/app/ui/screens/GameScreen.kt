@@ -181,11 +181,17 @@ fun GameScreen(nav: NavHostController, romId: Int, versionIds: List<Int> = empty
             Column(Modifier.weight(1f).padding(start = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (def != null) { ConsoleIcon(def, Modifier.size(20.dp)); Spacer(Modifier.width(6.dp)) }
-                    Text(r.platformName, color = Xb.TextDim, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    Text(r.platformName, color = Xb.TextDim, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Text(r.name, style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                // Long names step down a size so the title block stays compact next to the cover.
+                val titleStyle = when {
+                    r.name.length > 60 -> MaterialTheme.typography.titleMedium
+                    compact || r.name.length > 24 -> MaterialTheme.typography.titleLarge
+                    else -> MaterialTheme.typography.headlineMedium
+                }
+                Text(r.name, style = titleStyle, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
-                Text(listOfNotNull(r.releaseYear?.toString(), r.developers.firstOrNull()).joinToString(" · "), color = Xb.TextDim, style = MaterialTheme.typography.bodySmall)
+                Text(listOfNotNull(r.releaseYear?.toString(), r.developers.firstOrNull()).joinToString(" · "), color = Xb.TextDim, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Pill(formatBytes(r.sizeBytes))

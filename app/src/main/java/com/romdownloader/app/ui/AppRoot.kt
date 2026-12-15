@@ -253,7 +253,7 @@ private fun BottomBar(route: String?, active: Int, onTab: (String) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
                 TabIcon(t, color, active)
-                Text(t.label, style = MaterialTheme.typography.labelSmall, color = color)
+                Text(t.label, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
             }
         }
     }
@@ -282,7 +282,7 @@ private fun ConsoleTopBar(route: String?, active: Int, onTab: (String) -> Unit, 
                 Modifier.clip(RoundedCornerShape(50)).clickable { onTab(t.route) }.padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(t.label, style = MaterialTheme.typography.titleMedium, color = if (sel) Color.White else Xb.TextFaint)
+                Text(t.label, style = MaterialTheme.typography.titleMedium, color = if (sel) Color.White else Xb.TextFaint, maxLines = 1)
                 if (t.route == Routes.DOWNLOADS && active > 0) {
                     Spacer(Modifier.width(6.dp))
                     Badge(containerColor = Xb.GreenBright, contentColor = Color.Black) { Text("$active") }
@@ -291,7 +291,7 @@ private fun ConsoleTopBar(route: String?, active: Int, onTab: (String) -> Unit, 
         }
         Spacer(Modifier.weight(1f))
         IconButton(onSearch) { Icon(Icons.Filled.Search, "Search", tint = Xb.Text) }
-        Text(com.romdownloader.app.ui.screens.achievementsLabel(user?.totalEarned ?: 0), style = MaterialTheme.typography.labelLarge, color = Xb.TextDim)
+        Text(com.romdownloader.app.ui.screens.achievementsLabel(user?.totalEarned ?: 0), style = MaterialTheme.typography.labelLarge, color = Xb.TextDim, maxLines = 1)
         Spacer(Modifier.width(18.dp))
         Text(clock, style = MaterialTheme.typography.titleMedium, color = Xb.Text)
     }

@@ -71,7 +71,7 @@ fun ConsoleSettingsScreen(nav: NavHostController, consoleId: String) {
         Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Xb.Green.copy(alpha = 0.16f), Color.Transparent)))) {
             Column(Modifier.statusBarsPadding().padding(bottom = 12.dp)) {
                 IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                Text(def.fullName, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.headlineMedium)
+                Text(def.fullName, Modifier.padding(horizontal = 16.dp), style = if (def.fullName.length > 20) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text("Console settings", Modifier.padding(horizontal = 16.dp), color = Xb.TextDim)
             }
         }

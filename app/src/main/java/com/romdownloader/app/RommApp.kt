@@ -109,6 +109,34 @@ class AppContainer(val app: Application) {
         _platforms.value = api.platforms()
     }
 
+    private val _refreshing = MutableStateFlow(false)
+    /** True while a manual library refresh is running. */
+    val refreshing = _refreshing.asStateFlow()
+
+    private val _libraryVersion = MutableStateFlow(0)
+    /** Bumped by every manual refresh; screens key their game-list loads on it so they re-fetch. */
+    val libraryVersion = _libraryVersion.asStateFlow()
+
+    /**
+     * Manual refresh: reloads the user and platform list (game counts) from RomM, rescans the
+     * device folders, and tells open screens to re-fetch their games. Returns the error, if any.
+     */
+    suspend fun refreshLibrary(): Throwable? {
+        if (_refreshing.value) return null
+        _refreshing.value = true
+        return try {
+            refreshSession()
+            null
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            e
+        } finally {
+            downloads.diskChanged()
+            _libraryVersion.value++
+            _refreshing.value = false
+        }
+    }
+
     fun setUser(u: RommUser) { _user.value = u }
 
     /** Resolves which RomM platform backs a console: explicit override first, then slug match. */

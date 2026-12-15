@@ -28,6 +28,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -86,6 +91,7 @@ private data class HomeData(
     val rows: List<Pair<ConsoleDef, List<GameGroup>>> = emptyList(),
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(nav: NavHostController, sessionError: String?) {
     val c = LocalContainer.current
@@ -94,7 +100,11 @@ fun HomeScreen(nav: NavHostController, sessionError: String?) {
     var data by remember { mutableStateOf(HomeData()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-    var reload by remember { mutableIntStateOf(0) }
+    val reload by c.libraryVersion.collectAsState()
+    val refreshing by c.refreshing.collectAsState()
+    val scope = rememberCoroutineScope()
+    var refreshError by remember { mutableStateOf<String?>(null) }
+    val refresh: () -> Unit = { scope.launch { refreshError = c.refreshLibrary()?.let { it.message ?: "Can't reach server" } } }
     val active = rememberDownloadMap()
     val wide = isWide()
     val tileWidth = if (wide) 132.dp else 120.dp
@@ -142,6 +152,7 @@ fun HomeScreen(nav: NavHostController, sessionError: String?) {
     }
 
     val screenH = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    PullToRefreshBox(refreshing, refresh, Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         if (!wide) item {
             Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Xb.Green.copy(alpha = 0.12f), Color.Transparent)))) {
@@ -150,15 +161,16 @@ fun HomeScreen(nav: NavHostController, sessionError: String?) {
                         Avatar(user?.username ?: "?", user?.avatarPath?.let { c.api().resolveAsset(it) })
                     }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text(user?.username ?: "Not connected", style = MaterialTheme.typography.titleMedium)
-                        Text(achievementsLabel(user?.totalEarned ?: 0), style = MaterialTheme.typography.labelMedium, color = Xb.TextDim)
+                        Text(user?.username ?: "Not connected", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(achievementsLabel(user?.totalEarned ?: 0), style = MaterialTheme.typography.labelMedium, color = Xb.TextDim, maxLines = 1)
                     }
-                    IconButton({ reload++ }) { Icon(Icons.Filled.Refresh, "Refresh") }
+                    if (refreshing) CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), color = Xb.GreenBright, strokeWidth = 2.dp)
+                    else IconButton(refresh) { Icon(Icons.Filled.Refresh, "Refresh library") }
                     IconButton({ nav.navigate(Routes.SEARCH) }) { Icon(Icons.Filled.Search, "Search") }
                 }
             }
         }
-        (sessionError ?: error)?.let { msg ->
+        (refreshError ?: sessionError?.takeIf { reload == 0 } ?: error)?.let { msg ->
             item { Text(msg, Modifier.padding(16.dp).fillMaxWidth().background(Xb.Error.copy(alpha = 0.15f), TileShape).padding(12.dp), color = Xb.Error) }
         }
 
@@ -210,6 +222,7 @@ fun HomeScreen(nav: NavHostController, sessionError: String?) {
         if (!loading && data.rows.isEmpty() && data.recent.isEmpty() && error == null) {
             item { Text("No games found for the supported consoles on this server.", Modifier.padding(16.dp), color = Xb.TextDim) }
         }
+    }
     }
 }
 

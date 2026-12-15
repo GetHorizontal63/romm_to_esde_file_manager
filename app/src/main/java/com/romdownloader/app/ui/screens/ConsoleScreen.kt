@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -104,6 +105,7 @@ fun ConsoleScreen(nav: NavHostController, consoleId: String) {
     val index = rememberDeviceIndex()
     val active = rememberDownloadMap()
     val gridState = rememberLazyGridState()
+    val libVersion by c.libraryVersion.collectAsState()
     val hasFolder = c.settings.collectAsState().value.let { it.rootTreeUri != null || it.config(def.id).customTreeUri != null }
 
     suspend fun loadPage(reset: Boolean) {
@@ -118,7 +120,7 @@ fun ConsoleScreen(nav: NavHostController, consoleId: String) {
         } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; error = e.message } finally { loading = false }
     }
 
-    LaunchedEffect(platform?.id, query, sort) {
+    LaunchedEffect(platform?.id, query, sort, libVersion) {
         delay(if (query.isEmpty()) 0 else 350)
         loadPage(reset = true)
     }
@@ -156,16 +158,19 @@ fun ConsoleScreen(nav: NavHostController, consoleId: String) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton({ nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
                     ConsoleIcon(def, Modifier.size(36.dp))
-                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                    // The title always keeps its share of the row; long names ellipsize instead of
+                    // wrapping (a squeezed, unbounded text column used to grow taller than the screen).
+                    Column(Modifier.weight(1f).widthIn(min = 120.dp).padding(start = 10.dp)) {
                         Text(def.fullName, style = if (def.fullName.length > 18) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Text(
                             if (platform == null) "Not found on server" else "${groups.size}${if (roms.size < total) "+" else ""} games · ${owned.values.count { it.here }} on device",
-                            style = MaterialTheme.typography.labelMedium, color = Xb.TextDim,
+                            style = MaterialTheme.typography.labelMedium, color = Xb.TextDim, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
                     }
                     if (wide) {
-                        Box(Modifier.padding(horizontal = 8.dp)) { filterChips() }
-                        if (showSearch) SearchField(query, def.shortName, Modifier.widthIn(max = 300.dp)) { query = it }
+                        // Chips and search share what's left after the title and scroll / shrink rather than push it out.
+                        Box(Modifier.weight(1.2f, fill = false).padding(horizontal = 8.dp)) { filterChips() }
+                        if (showSearch) SearchField(query, def.shortName, Modifier.weight(1f, fill = false).widthIn(max = 300.dp)) { query = it }
                     }
                     IconButton({ showSearch = !showSearch }) { Icon(Icons.Filled.Search, "Search") }
                     Box {
@@ -194,6 +199,10 @@ fun ConsoleScreen(nav: NavHostController, consoleId: String) {
                                     bulk = groupRoms(all.filter(c::shown)).filter { !c.ownership(it.versions, def.id).here }.map { it.primary }
                                     bulkBusy = false
                                 }
+                            })
+                            DropdownMenuItem({ Text("Refresh") }, leadingIcon = { Icon(Icons.Filled.Refresh, null) }, onClick = {
+                                menu = false
+                                scope.launch { c.refreshLibrary()?.let { error = it.message ?: "Can't reach server" } }
                             })
                             DropdownMenuItem({ Text("Console settings") }, leadingIcon = { Icon(Icons.Filled.Settings, null) },
                                 onClick = { menu = false; nav.navigate(Routes.consoleSettings(def.id)) })

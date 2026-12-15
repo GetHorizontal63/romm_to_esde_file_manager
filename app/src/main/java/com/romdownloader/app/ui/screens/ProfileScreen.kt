@@ -82,11 +82,11 @@ fun ProfileScreen(nav: NavHostController, onSignOut: () -> Unit) {
                 Column(Modifier.statusBarsPadding().padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Avatar(user?.username ?: "?", user?.avatarPath?.let { c.api().resolveAsset(it) }, 72.dp)
-                        Column(Modifier.padding(start = 16.dp)) {
-                            Text(user?.username ?: "Offline", style = MaterialTheme.typography.headlineMedium)
+                        Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                            Text(user?.username ?: "Offline", style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             Text(listOfNotNull(user?.role?.replaceFirstChar { it.uppercase() }, version?.let { "RomM $it" }).joinToString(" · "),
-                                color = Xb.TextDim, style = MaterialTheme.typography.bodySmall)
-                            Text(settings.serverUrl, color = Xb.TextFaint, style = MaterialTheme.typography.bodySmall)
+                                color = Xb.TextDim, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(settings.serverUrl, color = Xb.TextFaint, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
                     }
                     Spacer(Modifier.height(18.dp))
@@ -222,8 +222,8 @@ fun ProfileScreen(nav: NavHostController, onSignOut: () -> Unit) {
 @Composable
 private fun Stat(value: String, label: String, modifier: Modifier) {
     Column(modifier.glass(TileShape).padding(14.dp)) {
-        Text(value, style = MaterialTheme.typography.headlineMedium)
-        Text(label, color = Xb.TextDim, style = MaterialTheme.typography.labelSmall)
+        Text(value, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(label, color = Xb.TextDim, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 

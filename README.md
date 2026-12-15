@@ -72,6 +72,7 @@ Project home: **https://github.com/GetHorizontal63/romm_to_esde_file_manager**
 | Wii | `wii` | ✓ | | Atari 5200 | `atari5200` | |
 | Wii U | `wiiu` | ✓ | | Genesis / Mega Drive | `genesis` | |
 | Switch | `switch` | ✓ | | Game Gear | `gamegear` | |
+| Switch 2 | `switch-2` | ✓ | | | | |
 
 Folder names match ES-DE's defaults. Cartridge systems keep their `.zip` files because most emulators read zips directly; disc-based systems unzip because their emulators need the `.iso`, `.chd` or similar. Every one of these can be changed per console (see [Step 7](#step-7)).
 

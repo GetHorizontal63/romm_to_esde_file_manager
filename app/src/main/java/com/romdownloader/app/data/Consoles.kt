@@ -41,6 +41,7 @@ object Consoles {
         ConsoleDef("wii", "Wii", "Nintendo Wii", "Nintendo", "wii", listOf("wii"), true, NINTENDO),
         ConsoleDef("wiiu", "Wii U", "Nintendo Wii U", "Nintendo", "wiiu", listOf("wiiu"), true, NINTENDO),
         ConsoleDef("switch", "Switch", "Nintendo Switch", "Nintendo", "switch", listOf("switch"), true, NINTENDO),
+        ConsoleDef("switch2", "Switch 2", "Nintendo Switch 2", "Nintendo", "switch-2", listOf("switch-2", "switch2", "nintendo-switch-2"), true, NINTENDO),
         ConsoleDef("psx", "PS1", "PlayStation", "Sony", "psx", listOf("psx", "ps", "ps1"), true, SONY),
         ConsoleDef("ps2", "PS2", "PlayStation 2", "Sony", "ps2", listOf("ps2"), true, SONY),
         ConsoleDef("ps3", "PS3", "PlayStation 3", "Sony", "ps3", listOf("ps3"), true, SONY),

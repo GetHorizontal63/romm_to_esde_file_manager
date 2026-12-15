@@ -59,7 +59,7 @@ fun DownloadsScreen(nav: NavHostController) {
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.statusBarsPadding().padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Downloads", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+            Text("Downloads", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (finished.isNotEmpty()) TextButton({ c.downloads.clearFinished() }) { Text("Clear finished", color = Xb.GreenBright) }
         }
         if (items.isEmpty()) {
