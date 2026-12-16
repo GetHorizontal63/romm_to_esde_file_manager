@@ -84,10 +84,22 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             } else {
                 val root = Storage.ensureDir(ctx, dir, rom.fsName)
                 var done = 0L
+                val archives = mutableListOf<Pair<androidx.documentfile.provider.DocumentFile, String>>()
                 for (f in rom.files) {
                     val segs = f.relPath.split('/').filter { it.isNotBlank() && it != "." && it != ".." }
                     val sub = segs.dropLast(1).fold(root) { d, seg -> Storage.ensureDir(ctx, d, seg) }
-                    done += fetch(sub, segs.lastOrNull() ?: f.name, done, total) { api.openFileContent(f) }
+                    val name = segs.lastOrNull() ?: f.name
+                    done += fetch(sub, name, done, total) { api.openFileContent(f) }
+                    if (Storage.isArchive(name)) archives += sub to name
+                }
+                // The game came as a folder of files; any of them that are archives get extracted in place.
+                if (cfg.effectiveUnzip(def)) {
+                    for ((sub, name) in archives) {
+                        val file = Storage.findChild(ctx, sub, name) ?: continue
+                        report("Extracting", 0, 0)
+                        Storage.extract(ctx, file, sub, { d, t -> report("Extracting", d, t) }, { isStopped })
+                        if (cfg.deleteArchiveAfterExtract) file.delete()
+                    }
                 }
                 container.downloads.installed.put(rom.id, InstalledEntry(def.id, dir.uri.toString(), listOf(rom.fsName)))
                 return
@@ -97,10 +109,16 @@ class DownloadWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
 
         var names = listOf(fileName)
         if (cfg.effectiveUnzip(def) && Storage.isArchive(fileName)) {
-            val target = if (cfg.extractIntoGameFolder) Storage.ensureDir(ctx, dir, rom.fsNameNoExt) else dir
             report("Extracting", 0, 0)
+            // Games made of several files always get their own folder; single files follow the setting.
+            val gameFolder = when {
+                rom.multiFile -> rom.fsName
+                cfg.extractIntoGameFolder || Storage.unpacksToMultipleFiles(ctx, archive) -> rom.fsNameNoExt.ifBlank { rom.fsName }
+                else -> null
+            }
+            val target = if (gameFolder != null) Storage.ensureDir(ctx, dir, gameFolder) else dir
             val extracted = Storage.extract(ctx, archive, target, { d, t -> report("Extracting", d, t) }, { isStopped })
-            names = if (cfg.extractIntoGameFolder) listOf(rom.fsNameNoExt) else extracted
+            names = if (gameFolder != null) listOf(gameFolder) else extracted
             if (cfg.deleteArchiveAfterExtract) archive.delete() else names = names + fileName
         }
         container.downloads.installed.put(rom.id, InstalledEntry(def.id, dir.uri.toString(), names.distinct()))

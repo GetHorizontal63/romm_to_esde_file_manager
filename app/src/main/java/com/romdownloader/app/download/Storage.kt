@@ -106,7 +106,36 @@ object Storage {
     fun isArchive(name: String) = name.endsWith(".zip", true) || name.endsWith(".7z", true)
 
     /**
+     * True when [archive] will unpack to more than one file: several file entries, or a single
+     * entry that is itself an archive (its contents are unknown until it's opened).
+     * Reads only the archive's directory, not its data.
+     */
+    fun unpacksToMultipleFiles(ctx: Context, archive: DocumentFile): Boolean {
+        val pfd = ctx.contentResolver.openFileDescriptor(archive.uri, "r") ?: throw java.io.IOException("Can't read archive")
+        val files = pfd.use {
+            FileInputStream(it.fileDescriptor).channel.use { ch ->
+                if (archive.name.orEmpty().endsWith(".7z", true)) {
+                    SevenZFile.builder().setSeekableByteChannel(ch).get().use { sz ->
+                        sz.entries.filter { e -> !e.isDirectory }.map { e -> e.name }
+                    }
+                } else {
+                    ZipFile.builder().setSeekableByteChannel(ch).get().use { zf ->
+                        zf.entries.toList().filter { e -> !e.isDirectory }.map { e -> e.name }
+                    }
+                }
+            }
+        }
+        return files.size > 1 || files.any { isArchive(it) }
+    }
+
+    /** How many archives-inside-archives deep [extract] will go; stops runaway nesting. */
+    private const val MAX_NESTED_DEPTH = 4
+
+    private class NestedArchive(val file: DocumentFile, val name: String, val parent: DocumentFile, val atRoot: Boolean)
+
+    /**
      * Extracts a .zip or .7z that already lives in SAF storage into [dest].
+     * Archives found inside are extracted in place too (recursively) and then deleted.
      * Uses random access through the file descriptor, so no temp copy is needed.
      * @return the top-level names created in [dest].
      */
@@ -116,7 +145,9 @@ object Storage {
         dest: DocumentFile,
         onProgress: (done: Long, total: Long) -> Unit,
         isCancelled: () -> Boolean,
+        depth: Int = 0,
     ): List<String> {
+        val nested = mutableListOf<NestedArchive>()
         val pfd = ctx.contentResolver.openFileDescriptor(archive.uri, "r") ?: throw java.io.IOException("Can't read archive")
         val created = linkedSetOf<String>()
         // One listing per directory, kept up to date as we write, instead of one query per entry.
@@ -156,6 +187,10 @@ object Storage {
                 ?: throw java.io.IOException("Couldn't create $fileName")
             names += fileName.lowercase()
             open(ctx, out).use { os -> stream().use { copy(it, os, isCancelled, written) } }
+            if (isArchive(fileName)) {
+                nested.removeAll { it.parent.uri == parent.uri && it.name.equals(fileName, true) }
+                nested += NestedArchive(out, fileName, parent, parentPath.isEmpty())
+            }
         }
 
         pfd.use {
@@ -181,6 +216,18 @@ object Storage {
                             write(entry.name, entry.isDirectory, { zf.getInputStream(entry) }) { n -> done += n; onProgress(done, total) }
                         }
                     }
+                }
+            }
+        }
+        // Archives inside the archive (e.g. a multi-file bundle of per-disc zips): open those too.
+        if (depth < MAX_NESTED_DEPTH) {
+            for (n in nested) {
+                if (isCancelled()) throw InterruptedException()
+                val inner = extract(ctx, n.file, n.parent, onProgress, isCancelled, depth + 1)
+                n.file.delete()
+                if (n.atRoot) {
+                    created.removeAll { it.equals(n.name, true) }
+                    created += inner
                 }
             }
         }

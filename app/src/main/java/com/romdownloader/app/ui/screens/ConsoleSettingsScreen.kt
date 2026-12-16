@@ -116,7 +116,7 @@ fun ConsoleSettingsScreen(nav: NavHostController, consoleId: String) {
             ToggleRow("Delete archive after extracting", "Saves space; turn off to keep the original .zip", cfg.deleteArchiveAfterExtract) {
                 save(cfg.copy(deleteArchiveAfterExtract = it))
             }
-            ToggleRow("Extract into a folder per game", "Puts files in ${def.esdeFolder}/<game name>/ instead of directly in the console folder", cfg.extractIntoGameFolder) {
+            ToggleRow("Extract into a folder per game", "Puts single-file games in ${def.esdeFolder}/<game name>/ too. Games with several files always get their own folder.", cfg.extractIntoGameFolder) {
                 save(cfg.copy(extractIntoGameFolder = it))
             }
         }
